@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My React Blog</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Initial posts data
+        const initialPosts = [
+            {
+                id: 1,
+                title: 'Welcome to my blog',
+                excerpt: 'A short intro to this demo blog built with React and Tailwind.',
+                content: `This is a small demo blog page built to show a simple folder structure, components, and stateful navigation.\n\nYou can extend it by adding routing, markdown support, or a backend.`,
+                date: '2025-09-29'
+            },
+            {
+                id: 2,
+                title: 'Second post',
+                excerpt: 'A second short post to demonstrate listing.',
+                content: 'More content here. Use this to test the blog list and detail view.',
+                date: '2025-09-20'
+            }
+        ];
+
+        // Header Component
+        function Header({ onNew }) {
+            return React.createElement('header', { className: 'py-6 bg-white shadow-sm' },
+                React.createElement('div', { className: 'container mx-auto px-4 flex justify-between items-center' },
+                    React.createElement('h1', { className: 'text-2xl font-semibold' }, 'My React Blog'),
+                    React.createElement('nav', { className: 'space-x-4' },
+                        React.createElement('button', {
+                            onClick: onNew,
+                            className: 'px-3 py-1 border rounded hover:bg-slate-50'
+                        }, 'New Post')
+                    )
+                )
+            );
+        }
+
+        // Footer Component
+        function Footer() {
+            return React.createElement('footer', { className: 'mt-12 py-6 text-center text-sm text-slate-500' },
+                `© ${new Date().getFullYear()} My React Blog`
+            );
+        }
+
+        // PostCard Component
+        function PostCard({ post, onOpen }) {
+            return React.createElement('article', {
+                className: 'border rounded p-4 bg-white hover:shadow cursor-pointer',
+                onClick: () => onOpen(post)
+            },
+                React.createElement('h3', { className: 'text-xl font-semibold' }, post.title),
+                React.createElement('p', { className: 'text-sm text-slate-500' }, post.date),
+                React.createElement('p', { className: 'mt-2 text-slate-700' }, post.excerpt)
+            );
+        }
+
+        // BlogList Component
+        function BlogList({ posts, onOpen }) {
+            return React.createElement('div', { className: 'grid md:grid-cols-2 gap-6' },
+                posts.map(p => React.createElement(PostCard, { key: p.id, post: p, onOpen: onOpen }))
+            );
+        }
+
+        // BlogPost Component
+        function BlogPost({ post, onBack }) {
+            if (!post) return null;
+            return React.createElement('div', { className: 'prose max-w-none bg-white p-8 rounded shadow' },
+                React.createElement('button', { className: 'mb-4 text-sm underline', onClick: onBack }, '← Back'),
+                React.createElement('h2', {}, post.title),
+                React.createElement('p', { className: 'text-sm text-slate-500' }, post.date),
+                React.createElement('div', { className: 'mt-4 whitespace-pre-wrap' }, post.content)
+            );
+        }
+
+        // NewPostForm Component
+        function NewPostForm({ onSave, onCancel }) {
+            const [title, setTitle] = useState('');
+            const [excerpt, setExcerpt] = useState('');
+            const [content, setContent] = useState('');
+
+            function submit(e) {
+                e.preventDefault();
+                onSave({ title, excerpt, content, date: new Date().toISOString().slice(0, 10) });
+            }
+
+            return React.createElement('form', { onSubmit: submit, className: 'space-y-4 bg-white p-6 rounded shadow' },
+                React.createElement('div', {},
+                    React.createElement('label', { className: 'block text-sm' }, 'Title'),
+                    React.createElement('input', {
+                        value: title,
+                        onChange: e => setTitle(e.target.value),
+                        className: 'w-full border rounded p-2'
+                    })
+                ),
+                React.createElement('div', {},
+                    React.createElement('label', { className: 'block text-sm' }, 'Excerpt'),
+                    React.createElement('input', {
+                        value: excerpt,
+                        onChange: e => setExcerpt(e.target.value),
+                        className: 'w-full border rounded p-2'
+                    })
+                ),
+                React.createElement('div', {},
+                    React.createElement('label', { className: 'block text-sm' }, 'Content'),
+                    React.createElement('textarea', {
+                        value: content,
+                        onChange: e => setContent(e.target.value),
+                        className: 'w-full border rounded p-2 h-40'
+                    })
+                ),
+                React.createElement('div', { className: 'flex gap-2' },
+                    React.createElement('button', { type: 'submit', className: 'px-4 py-2 border rounded' }, 'Save'),
+                    React.createElement('button', { type: 'button', onClick: onCancel, className: 'px-4 py-2' }, 'Cancel')
+                )
+            );
+        }
+
+        // Main App Component
+        function App() {
+            const [posts, setPosts] = useState(initialPosts);
+            const [selected, setSelected] = useState(null);
+            const [creating, setCreating] = useState(false);
+
+            function openPost(post) {
+                setSelected(post);
+                setCreating(false);
+            }
+
+            function backToList() {
+                setSelected(null);
+                setCreating(false);
+            }
+
+            function startNew() {
+                setCreating(true);
+                setSelected(null);
+            }
+
+            function savePost(p) {
+                const next = { ...p, id: (posts.length ? Math.max(...posts.map(x => x.id)) + 1 : 1) };
+                setPosts([next, ...posts]);
+                setSelected(next);
+                setCreating(false);
+            }
+
+            return React.createElement('div', { className: 'min-h-screen flex flex-col' },
+                React.createElement(Header, { onNew: startNew }),
+                React.createElement('main', { className: 'container mx-auto px-4 py-10 flex-1' },
+                    !selected && !creating && React.createElement(React.Fragment, {},
+                        React.createElement('h2', { className: 'text-2xl mb-6' }, 'Latest posts'),
+                        React.createElement(BlogList, { posts: posts, onOpen: openPost })
+                    ),
+                    selected && React.createElement(BlogPost, { post: selected, onBack: backToList }),
+                    creating && React.createElement(NewPostForm, { onSave: savePost, onCancel: backToList })
+                ),
+                React.createElement(Footer)
+            );
+        }
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</body>
+
+</html>
